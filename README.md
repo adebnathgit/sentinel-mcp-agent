@@ -6,7 +6,7 @@
 
 ## Architecture Overview
 
-
+```text
                         ┌─────────────────────────────────────────┐
                         │           Client / API Gateway          │
                         │        POST /invoke  |  GET /healthz    │
