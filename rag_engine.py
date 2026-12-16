@@ -1,6 +1,6 @@
 import faiss
 import numpy as np
-from sentence_transformers import SentenceTransformer
+from fastembed import TextEmbedding
 
 RUNBOOKS = [
     {
@@ -19,14 +19,14 @@ RUNBOOKS = [
 
 class RunbookRAG:
     def __init__(self, model_name: str = "BAAI/bge-small-en-v1.5"):
-        self.encoder = SentenceTransformer(model_name)
-        embeddings = self.encoder.encode([d["text"] for d in RUNBOOKS], normalize_embeddings=True)
+        self.encoder = TextEmbedding(model_name=model_name)
+        embeddings = np.array(list(self.encoder.embed([d["text"] for d in RUNBOOKS])), dtype=np.float32)
         self.index = faiss.IndexFlatIP(embeddings.shape[1])
-        self.index.add(np.array(embeddings, dtype=np.float32))
+        self.index.add(embeddings)
 
     def search(self, query: str, top_k: int = 2) -> list[dict]:
-        q_vec = self.encoder.encode([query], normalize_embeddings=True)
-        scores, indices = self.index.search(np.array(q_vec, dtype=np.float32), top_k)
+        q_vec = np.array(list(self.encoder.embed([query])), dtype=np.float32)
+        scores, indices = self.index.search(q_vec, top_k)
         return [
             {**RUNBOOKS[idx], "score": round(float(score), 4)}
             for score, idx in zip(scores[0], indices[0])
