@@ -2,7 +2,7 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HF_HOME=/app/.cache
+    FASTEMBED_CACHE_PATH=/app/.cache
 
 WORKDIR /app
 
@@ -11,8 +11,7 @@ RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Pre-cache the embedding model so Kubernetes pods start without internet access
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-small-en-v1.5')"
+RUN python -c "from fastembed import TextEmbedding; list(TextEmbedding('BAAI/bge-small-en-v1.5').embed(['warmup']))"
 
 COPY mcp_server.py rag_engine.py agent_app.py ./
 RUN chown -R appuser:appgroup /app
